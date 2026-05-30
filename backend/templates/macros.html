@@ -1,0 +1,38 @@
+{% macro ad_card(ad, size='default') %}
+<a href="{{ ad.link_url }}" target="_blank" rel="noopener"
+   class="ad-card ad-card-{{ size }}"
+   data-ad-id="{{ ad.id }}"
+   onclick="VideoBlog.trackAdClick({{ ad.id }}, event)">
+    {% if ad.image_url %}
+    <img src="{{ ad.image_url }}" alt="{{ ad.title }}" class="ad-card-img" loading="lazy">
+    {% endif %}
+    <div class="ad-card-body">
+        <span class="ad-badge">推广</span>
+        <p class="ad-card-title">{{ ad.title }}</p>
+    </div>
+</a>
+{% endmacro %}
+
+{% macro hot_video_item(video, rank) %}
+<a href="/video/{{ video.id }}" class="hot-video-item">
+    <span class="hot-rank">{{ rank }}</span>
+    <div class="hot-thumb">
+        {% if video.cover_url %}
+        <img src="{{ video.cover_url }}" alt="{{ video.title }}" loading="lazy">
+        {% else %}
+        <div class="hot-thumb-placeholder"></div>
+        {% endif %}
+    </div>
+    <div class="hot-info">
+        <p class="hot-title">{{ video.title }}</p>
+        <span class="hot-views">{{ video.views }} 次观看</span>
+    </div>
+</a>
+{% endmacro %}
+
+{% macro sidebar_block(title) %}
+<div class="sidebar-block">
+    <h3 class="sidebar-title">{{ title }}</h3>
+    {{ caller() }}
+</div>
+{% endmacro %}

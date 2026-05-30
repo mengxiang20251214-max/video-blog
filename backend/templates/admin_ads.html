@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}广告管理 - StreamHub{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <h1 class="section-title">广告管理</h1>
+        <div class="flex gap-3">
+            <a href="/admin" class="btn-gradient-outline text-sm py-2 px-4">视频管理</a>
+            {% if authenticated %}
+            <form action="/admin/logout" method="post">
+                <button type="submit" class="btn-gradient-outline text-sm py-2 px-4">退出</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if message %}<div class="alert-success mb-4" data-auto-dismiss>{{ message }}</div>{% endif %}
+    {% if error %}<div class="alert-error mb-4" data-auto-dismiss>{{ error }}</div>{% endif %}
+
+    {% if not authenticated %}
+    <div class="admin-card p-6">
+        <form action="/admin/login" method="post" class="max-w-sm space-y-4">
+            <input type="password" name="password" required placeholder="管理员密码" class="admin-input">
+            <button type="submit" class="btn-gradient">登录</button>
+        </form>
+    </div>
+    {% else %}
+
+    <div class="admin-card mb-6 overflow-hidden">
+        <div class="admin-card-header">{% if edit_ad %}编辑广告 #{{ edit_ad.id }}{% else %}添加广告{% endif %}</div>
+        <div class="p-6">
+            <form action="{% if edit_ad %}/admin/ads/edit/{{ edit_ad.id }}{% else %}/admin/ads{% endif %}" method="post" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm mb-1 opacity-70">标题 *</label>
+                        <input type="text" name="title" required maxlength="200" class="admin-input"
+                               value="{{ edit_ad.title if edit_ad else '' }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1 opacity-70">位置</label>
+                        <select name="position" class="admin-input">
+                            {% for pos in ['top', 'left', 'right', 'bottom'] %}
+                            <option value="{{ pos }}" {% if edit_ad and edit_ad.position == pos %}selected{% endif %}>{{ pos }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1 opacity-70">图片 URL</label>
+                        <input type="url" name="image_url" maxlength="500" class="admin-input"
+                               value="{{ edit_ad.image_url if edit_ad else '' }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1 opacity-70">跳转链接</label>
+                        <input type="url" name="link_url" maxlength="500" class="admin-input"
+                               value="{{ edit_ad.link_url if edit_ad else '' }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1 opacity-70">排序</label>
+                        <input type="number" name="sort_order" class="admin-input"
+                               value="{{ edit_ad.sort_order if edit_ad else 0 }}">
+                    </div>
+                    <div class="flex items-center gap-2 pt-6">
+                        <input type="checkbox" name="is_active" value="true" id="is_active"
+                               {% if not edit_ad or edit_ad.is_active %}checked{% endif %}
+                               class="w-4 h-4 accent-indigo-500">
+                        <label for="is_active" class="text-sm">启用</label>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="btn-gradient">{% if edit_ad %}保存{% else %}添加{% endif %}</button>
+                    {% if edit_ad %}<a href="/admin/ads" class="btn-gradient-outline inline-flex items-center px-4">取消</a>{% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="admin-card overflow-hidden">
+        <div class="admin-card-header">全部广告</div>
+        <div class="overflow-x-auto">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th><th>标题</th><th>位置</th><th>排序</th><th>点击</th><th>状态</th><th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ad in ads %}
+                    <tr>
+                        <td>{{ ad.id }}</td>
+                        <td class="max-w-[180px] truncate">{{ ad.title }}</td>
+                        <td><span class="nf-tag">{{ ad.position }}</span></td>
+                        <td>{{ ad.sort_order }}</td>
+                        <td>{{ ad.clicks }}</td>
+                        <td>{% if ad.is_active %}<span class="text-green-400">启用</span>{% else %}<span class="opacity-40">停用</span>{% endif %}</td>
+                        <td>
+                            <a href="/admin/ads/edit/{{ ad.id }}" class="text-primary-light hover:underline text-xs mr-2">编辑</a>
+                            <form action="/admin/ads/delete/{{ ad.id }}" method="post" class="inline" onsubmit="return confirm('确定删除？');">
+                                <button type="submit" class="text-red-400 hover:underline text-xs">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center py-8 opacity-50">暂无广告</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

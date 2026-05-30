@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% macro netflix_card(video, highlight='') %}
+<article class="nf-card group">
+    <a href="/video/{{ video.id }}" class="nf-card-link">
+        <div class="nf-card-media">
+            {% if video.cover_url %}
+            <img data-src="{{ video.cover_url }}" alt="{{ video.title }}"
+                 class="lazy-image nf-card-img">
+            <div class="lazy-placeholder skeleton-shimmer absolute inset-0"></div>
+            {% else %}
+            <div class="nf-card-placeholder"></div>
+            {% endif %}
+            <div class="nf-card-overlay">
+                <span class="nf-play-btn">
+                    <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </span>
+            </div>
+        </div>
+        <div class="nf-card-info">
+            <h3 class="nf-card-title">
+                {% if highlight %}
+                    {{ video.title | replace(highlight, '<mark class="highlight">' ~ highlight ~ '</mark>') | safe }}
+                {% else %}
+                    {{ video.title }}
+                {% endif %}
+            </h3>
+            <div class="nf-card-meta">
+                <span class="nf-tag">{{ video.category }}</span>
+                <span class="nf-views">{{ video.views }} 次观看</span>
+            </div>
+        </div>
+    </a>
+</article>
+{% endmacro %}
+
+{% macro skeleton_card() %}
+<div class="nf-card nf-skeleton">
+    <div class="nf-card-media skeleton-shimmer"></div>
+    <div class="p-3 space-y-2">
+        <div class="h-3 skeleton-shimmer rounded w-3/4"></div>
+        <div class="h-3 skeleton-shimmer rounded w-1/2"></div>
+    </div>
+</div>
+{% endmacro %}
+
+{% block title %}首页 - StreamHub{% endblock %}
+
+{% block content %}
+<!-- 轮播横幅 -->
+{% if featured_videos %}
+<section class="hero-swiper-section mb-8 -mx-4 sm:mx-0">
+    <div class="swiper hero-swiper rounded-xl overflow-hidden">
+        <div class="swiper-wrapper">
+            {% for fv in featured_videos %}
+            <div class="swiper-slide">
+                <a href="/video/{{ fv.id }}" class="hero-slide block relative">
+                    <img src="{{ fv.cover_url or 'https://picsum.photos/seed/default/1280/720' }}"
+                         alt="{{ fv.title }}" class="hero-slide-bg">
+                    <div class="hero-slide-gradient"></div>
+                    <div class="hero-slide-content">
+                        <span class="hero-badge">推荐</span>
+                        <h2 class="hero-title">{{ fv.title }}</h2>
+                        <p class="hero-desc line-clamp-2">{{ fv.description or '精彩视频，立即观看' }}</p>
+                        <span class="hero-cta">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            立即播放
+                        </span>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="swiper-pagination hero-pagination"></div>
+        <div class="swiper-button-prev hero-nav hero-nav-prev"></div>
+        <div class="swiper-button-next hero-nav hero-nav-next"></div>
+    </div>
+</section>
+{% endif %}
+
+<div class="section-header">
+    <h1 class="section-title">最新上线</h1>
+    <span class="section-count">共 <span id="total-count">{{ pagination.total }}</span> 部</span>
+</div>
+
+<!-- 骨架屏 -->
+<div id="skeleton-grid" class="nf-grid">
+    {% for i in range(8) %}
+    {{ skeleton_card() }}
+    {% endfor %}
+</div>
+
+<!-- 视频网格 -->
+<div id="video-grid"
+     class="nf-grid hidden"
+     data-infinite-scroll
+     data-api-url="/api/videos"
+     data-page="{{ pagination.page }}"
+     data-total-pages="{{ pagination.total_pages }}"
+     data-has-next="{{ 'true' if pagination.has_next else 'false' }}">
+    {% for video in videos %}
+    {{ netflix_card(video) }}
+    {% endfor %}
+</div>
+
+{% if not videos %}
+<div id="empty-state" class="hidden empty-state">
+    <p>暂无视频，请前往 <a href="/admin" class="text-primary-light hover:underline">管理后台</a> 添加。</p>
+</div>
+{% endif %}
+
+<div id="scroll-sentinel" class="h-4"></div>
+<div id="loading-more" class="hidden loading-more">
+    <div class="loading-spinner"></div>
+    <span>加载更多...</span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        VideoBlog.initHeroSwiper();
+        VideoBlog.initPageLoader();
+        VideoBlog.initInfiniteScroll();
+    });
+</script>
+{% endblock %}

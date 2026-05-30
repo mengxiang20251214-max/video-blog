@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}管理后台 - 视频博客{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <h1 class="text-2xl font-bold text-content-title dark:text-content-title-dark mb-6 flex items-center gap-2">
+        <span class="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center text-white">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </span>
+        管理后台
+    </h1>
+
+    {% if message %}
+    <div class="alert-success mb-4" data-auto-dismiss>{{ message }}</div>
+    {% endif %}
+    {% if error %}
+    <div class="alert-error mb-4" data-auto-dismiss>{{ error }}</div>
+    {% endif %}
+
+    {% if not authenticated %}
+    <div class="admin-card p-6 mb-6">
+        <h2 class="text-lg font-semibold text-content-title dark:text-content-title-dark mb-4">管理员登录</h2>
+        <form action="/admin/login" method="post" class="space-y-4 max-w-sm">
+            <div>
+                <label for="password" class="block text-sm font-medium mb-1 text-content-body dark:text-content-body-dark">密码</label>
+                <input type="password" id="password" name="password" required placeholder="请输入管理员密码" class="admin-input">
+            </div>
+            <button type="submit" class="btn-gradient">登录</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="flex justify-end gap-3 mb-4">
+        <a href="/admin/ads" class="btn-gradient-outline text-sm py-2 px-4">广告管理</a>
+        <form action="/admin/logout" method="post">
+            <button type="submit" class="btn-gradient-outline text-sm py-2 px-4">退出登录</button>
+        </form>
+    </div>
+
+    <div class="admin-card mb-6 overflow-hidden">
+        <div class="px-6 py-4 border-b border-primary-light/20 dark:border-primary/20 bg-gradient-primary text-white font-semibold">
+            {% if edit_video %}编辑视频 #{{ edit_video.id }}{% else %}添加视频{% endif %}
+        </div>
+        <div class="p-6">
+            <form action="{% if edit_video %}/admin/edit/{{ edit_video.id }}{% else %}/admin/videos{% endif %}" method="post" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">标题 *</label>
+                        <input type="text" name="title" maxlength="200" required class="admin-input" value="{{ edit_video.title if edit_video else '' }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">分类</label>
+                        <input type="text" name="category" maxlength="50" placeholder="如：游戏、生活、教程" class="admin-input" value="{{ edit_video.category if edit_video else '' }}">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">描述</label>
+                    <textarea name="description" rows="3" class="admin-input">{{ edit_video.description if edit_video else '' }}</textarea>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">视频地址 *</label>
+                        <input type="text" name="video_url" maxlength="500" required placeholder="YouTube embed、mp4 直链或 /videos/xxx.mp4" class="admin-input" value="{{ edit_video.video_url if edit_video else '' }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">封面地址</label>
+                        <input type="url" name="cover_url" maxlength="500" placeholder="封面图片 URL" class="admin-input" value="{{ edit_video.cover_url if edit_video else '' }}">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">标签</label>
+                    <input type="text" name="tags" maxlength="200" placeholder="逗号分隔，如：Python,教程" class="admin-input" value="{{ edit_video.tags if edit_video else '' }}">
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="btn-gradient">{% if edit_video %}保存修改{% else %}添加视频{% endif %}</button>
+                    {% if edit_video %}
+                    <a href="/admin" class="btn-gradient-outline inline-flex items-center">取消编辑</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="admin-card overflow-hidden">
+        <div class="px-6 py-4 border-b border-primary-light/20 dark:border-primary/20 font-semibold text-content-title dark:text-content-title-dark">最近 10 条视频</div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-primary/5 dark:bg-primary/10">
+                    <tr>
+                        <th class="px-4 py-3 text-left">ID</th>
+                        <th class="px-4 py-3 text-left">标题</th>
+                        <th class="px-4 py-3 text-left">分类</th>
+                        <th class="px-4 py-3 text-left">浏览</th>
+                        <th class="px-4 py-3 text-left">创建时间</th>
+                        <th class="px-4 py-3 text-left">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for video in recent_videos %}
+                    <tr class="border-t border-primary-light/10 dark:border-primary/10 hover:bg-primary/5 transition-colors">
+                        <td class="px-4 py-3">{{ video.id }}</td>
+                        <td class="px-4 py-3 max-w-[200px] truncate">{{ video.title }}</td>
+                        <td class="px-4 py-3"><span class="tag-badge text-xs">{{ video.category }}</span></td>
+                        <td class="px-4 py-3">{{ video.views }}</td>
+                        <td class="px-4 py-3">{{ video.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td class="px-4 py-3">
+                            <div class="flex gap-2">
+                                <a href="/admin/edit/{{ video.id }}" class="text-primary hover:underline text-xs">编辑</a>
+                                <form action="/admin/delete/{{ video.id }}" method="post" class="inline" onsubmit="return confirm('确定删除该视频吗？');">
+                                    <button type="submit" class="text-red-500 hover:underline text-xs">删除</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="px-4 py-8 text-center text-content-body dark:text-content-body-dark">暂无视频</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

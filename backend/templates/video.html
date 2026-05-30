@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% from "macros.html" import ad_card, hot_video_item %}
+{% from "index.html" import netflix_card %}
+
+{% block title %}{% if video %}{{ video.title }} - StreamHub{% else %}视频不存在{% endif %}{% endblock %}
+
+{% block right_sidebar %}
+{% if ads_right %}
+<div class="sidebar-block">
+    <h3 class="sidebar-title">推广位</h3>
+    <div class="space-y-3">
+        {% for ad in ads_right %}
+        {{ ad_card(ad, 'compact') }}
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if related_videos %}
+<div class="sidebar-block">
+    <h3 class="sidebar-title">相关视频</h3>
+    <div class="space-y-3">
+        {% for rv in related_videos %}
+        <a href="/video/{{ rv.id }}" class="sidebar-video-item group">
+            <div class="sidebar-video-thumb">
+                {% if rv.cover_url %}
+                <img src="{{ rv.cover_url }}" alt="{{ rv.title }}" loading="lazy">
+                {% endif %}
+                <span class="sidebar-play-icon">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </span>
+            </div>
+            <div class="sidebar-video-info">
+                <p class="sidebar-video-title">{{ rv.title }}</p>
+                <span class="sidebar-video-meta">{{ rv.views }} 次 · {{ rv.category }}</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if hot_videos %}
+<div class="sidebar-block">
+    <h3 class="sidebar-title"><span class="hot-fire">🔥</span> 热门 Top 10</h3>
+    <div class="hot-video-list">
+        {% for hv in hot_videos %}
+        {{ hot_video_item(hv, loop.index) }}
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if video %}
+<nav class="breadcrumb mb-4" aria-label="面包屑">
+    <a href="/" class="breadcrumb-link">首页</a>
+    <span>/</span>
+    <a href="/category/{{ video.category | urlencode }}" class="breadcrumb-link">{{ video.category }}</a>
+    <span>/</span>
+    <span class="breadcrumb-current">{{ video.title }}</span>
+</nav>
+
+<div class="video-detail-layout">
+    <!-- 主播放区 -->
+    <div class="video-main">
+        <div class="player-wrapper">
+            {% set url = video.video_url %}
+            {% if 'youtube.com/embed' in url or 'youtube.com/watch' in url or 'youtu.be/' in url %}
+                {% if 'embed' in url %}
+                <div class="aspect-video">
+                    <iframe src="{{ url }}" title="{{ video.title }}" class="w-full h-full"
+                            allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+                </div>
+                {% elif 'watch?v=' in url %}
+                <div class="aspect-video">
+                    <iframe src="{{ url.replace('watch?v=', 'embed/') }}" title="{{ video.title }}" class="w-full h-full" allowfullscreen></iframe>
+                </div>
+                {% elif 'youtu.be/' in url %}
+                <div class="aspect-video">
+                    <iframe src="https://www.youtube.com/embed/{{ url.split('youtu.be/')[-1].split('?')[0] }}" title="{{ video.title }}" class="w-full h-full" allowfullscreen></iframe>
+                </div>
+                {% endif %}
+            {% else %}
+            <video id="plyr-player" playsinline controls data-poster="{{ video.cover_url or '' }}" class="w-full">
+                <source src="{{ url }}" type="video/mp4">
+            </video>
+            {% endif %}
+        </div>
+
+        <h1 class="video-page-title">{{ video.title }}</h1>
+
+        <div class="video-meta-row">
+            <a href="/category/{{ video.category | urlencode }}" class="nf-tag">{{ video.category }}</a>
+            <span><span id="view-count">{{ video.views }}</span> 次浏览</span>
+            <span>{{ video.created_at.strftime('%Y-%m-%d') }}</span>
+        </div>
+
+        {% if video.tags %}
+        <div class="video-tags">
+            {% for tag in video.tags.split(',') %}
+            {% if tag.strip() %}
+            <span class="video-tag-item">{{ tag.strip() }}</span>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="video-description-box">
+            <h2 class="desc-title">简介</h2>
+            <p>{{ video.description or '暂无描述' }}</p>
+        </div>
+
+        <!-- 评论区占位 -->
+        <div class="comments-placeholder">
+            <h2 class="desc-title">评论区</h2>
+            <p class="comments-coming">评论功能即将上线，敬请期待...</p>
+        </div>
+    </div>
+
+    <!-- 移动端相关视频 -->
+    <div class="video-sidebar-mobile xl:hidden mt-8">
+        {% if related_videos %}
+        <h3 class="sidebar-title mb-4">相关视频</h3>
+        <div class="nf-grid nf-grid-2">
+            {% for rv in related_videos %}
+            {{ netflix_card(rv) }}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% else %}
+<div class="empty-state py-20">
+    <h2 class="text-xl font-bold mb-2">视频不存在</h2>
+    <p class="opacity-60 mb-6">您访问的视频可能已被删除。</p>
+    <a href="/" class="btn-gradient">返回首页</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if video %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        VideoBlog.initPlyr();
+        VideoBlog.incrementView({{ video.id }});
+    });
+</script>
+{% endif %}
+{% endblock %}

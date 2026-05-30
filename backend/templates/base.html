@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}视频博客{% endblock %}</title>
+    <script>
+        (function () {
+            const saved = localStorage.getItem("theme");
+            if (saved === "light") {
+                document.documentElement.classList.remove("dark");
+            } else {
+                document.documentElement.classList.add("dark");
+            }
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/static/js/tailwind-config.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+</head>
+<body class="cinema-body min-h-screen flex flex-col"
+      x-data="appShell()"
+      x-init="init()">
+
+    <!-- 导航栏 -->
+    <nav class="sticky top-0 z-50 glass-nav border-b border-white/5">
+        <div class="max-w-[1600px] mx-auto px-4 lg:px-6">
+            <div class="flex items-center h-16 gap-6">
+                <a href="/" class="flex items-center gap-2.5 shrink-0 group">
+                    <span class="logo-icon">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    </span>
+                    <span class="logo-text">StreamHub</span>
+                </a>
+
+                <div class="hidden md:flex items-center gap-1">
+                    <a href="/" class="nav-link {% if request.url.path == '/' %}nav-link-active{% endif %}">首页</a>
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" @click.outside="open = false" class="nav-link flex items-center gap-1">
+                            分类
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div x-show="open" x-transition x-cloak class="nav-dropdown">
+                            {% for cat in categories %}
+                            <a href="/category/{{ cat | urlencode }}" class="nav-dropdown-item">{{ cat }}</a>
+                            {% else %}
+                            <span class="nav-dropdown-item text-gray-500">暂无分类</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <a href="/about" class="nav-link {% if request.url.path == '/about' %}nav-link-active{% endif %}">关于</a>
+                </div>
+
+                <form action="/search" method="get" class="hidden sm:flex flex-1 max-w-md mx-auto" role="search">
+                    <div class="relative w-full">
+                        <input type="search" name="q" placeholder="搜索影片、教程..."
+                               value="{{ keyword | default('') }}"
+                               class="search-input w-full pl-4 pr-10 py-2 text-sm">
+                        <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-primary-light">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="flex items-center gap-2 ml-auto">
+                    <a href="/admin" class="hidden lg:inline-flex nav-link text-xs">管理</a>
+                    <button @click="toggleDark()" type="button" aria-label="切换主题" class="btn-icon">
+                        <svg x-show="darkMode" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        <svg x-show="!darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                    </button>
+                    <button @click="mobileOpen = !mobileOpen" type="button" class="md:hidden btn-icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div x-show="mobileOpen" x-transition x-cloak class="md:hidden pb-4 border-t border-white/5 pt-3">
+                <a href="/" class="nav-link-mobile">首页</a>
+                <a href="/about" class="nav-link-mobile">关于</a>
+                {% for cat in categories %}
+                <a href="/category/{{ cat | urlencode }}" class="nav-link-mobile pl-4">{{ cat }}</a>
+                {% endfor %}
+                <a href="/admin" class="nav-link-mobile">管理后台</a>
+                <form action="/search" method="get" class="mt-3 px-3">
+                    <input type="search" name="q" placeholder="搜索..." class="search-input w-full px-4 py-2 text-sm">
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    {% from "macros.html" import ad_card, hot_video_item %}
+
+    <!-- 顶部广告 -->
+    {% if ads_top %}
+    <div class="top-ad-bar">
+        {% for ad in ads_top %}
+        {{ ad_card(ad, 'banner') }}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- 三栏布局 -->
+    <div class="layout-three-col flex-1">
+        <!-- 左侧边栏 -->
+        <aside class="sidebar sidebar-left hidden xl:block">
+            {% block left_sidebar %}
+            {% if ads_left %}
+            <div class="sidebar-block">
+                <h3 class="sidebar-title">推广产品</h3>
+                <div class="space-y-4">
+                    {% for ad in ads_left %}
+                    {{ ad_card(ad, 'vertical') }}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% endblock %}
+        </aside>
+
+        <!-- 主内容 -->
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- 右侧边栏 -->
+        <aside class="sidebar sidebar-right hidden xl:block">
+            {% block right_sidebar %}
+            {% if ads_right %}
+            <div class="sidebar-block">
+                <h3 class="sidebar-title">精选推广</h3>
+                <div class="space-y-3">
+                    {% for ad in ads_right %}
+                    {{ ad_card(ad, 'compact') }}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% if hot_videos %}
+            <div class="sidebar-block">
+                <h3 class="sidebar-title">
+                    <span class="hot-fire">🔥</span> 7 天热门 Top 10
+                </h3>
+                <div class="hot-video-list">
+                    {% for hv in hot_videos %}
+                    {{ hot_video_item(hv, loop.index) }}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% endblock %}
+        </aside>
+    </div>
+
+    {% if ads_bottom %}
+    <div class="bottom-ad-bar hidden md:block">
+        {% for ad in ads_bottom %}
+        {{ ad_card(ad, 'banner') }}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <footer class="site-footer">
+        <div class="max-w-[1600px] mx-auto px-4 text-center text-sm opacity-60">
+            &copy; 2026 StreamHub · 影视风格视频博客
+        </div>
+    </footer>
+
+    <button id="back-to-top" type="button" aria-label="回到顶部" class="back-to-top">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+    </button>
+
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.polyfilled.min.js"></script>
+    <script src="/static/js/main.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
